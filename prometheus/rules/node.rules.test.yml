@@ -1,0 +1,42 @@
+rule_files:
+  - node.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node", instance="node-exporter:9100"}'
+        values: "1 1 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: InstanceDown
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: InstanceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: node
+              instance: node-exporter:9100
+            exp_annotations:
+              summary: "node target node-exporter:9100 is down"
+              description: "Prometheus has not been able to scrape node-exporter:9100 for 2 minutes."
+              runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/instance-down.md
+
+  - interval: 1m
+    input_series:
+      - series: 'node_memory_MemAvailable_bytes{instance="host1"}'
+        values: "500x10"
+      - series: 'node_memory_MemTotal_bytes{instance="host1"}'
+        values: "10000x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: HostLowMemory
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              summary: "Low memory on host1"
+              description: "Less than 10% memory available (current 5.0%)."

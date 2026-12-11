@@ -1,0 +1,30 @@
+route:
+  receiver: default
+  group_by: ["alertname", "instance"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: critical
+      repeat_interval: 1h
+
+receivers:
+  # Replace the webhook URLs with Slack/Discord/PagerDuty endpoints.
+  - name: default
+    webhook_configs:
+      - url: http://alert-webhook:5001/default
+        send_resolved: true
+  - name: critical
+    webhook_configs:
+      - url: http://alert-webhook:5001/critical
+        send_resolved: true
+
+inhibit_rules:
+  # A down instance makes its other alerts noise.
+  - source_matchers:
+      - alertname="InstanceDown"
+    target_matchers:
+      - severity="warning"
+    equal: ["instance"]
