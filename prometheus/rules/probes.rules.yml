@@ -1,0 +1,41 @@
+groups:
+  - name: blackbox-probes
+    rules:
+      - alert: EndpointDown
+        expr: probe_success == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} is failing its {{ $labels.job }} probe"
+          description: "The blackbox exporter has not had a successful probe of {{ $labels.instance }} for 2 minutes."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/endpoint-down.md
+
+      - alert: EndpointSlow
+        expr: avg_over_time(probe_duration_seconds[5m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} is responding slowly"
+          description: "Average probe time over 5 minutes is {{ $value | printf \"%.2f\" }}s (threshold 2s)."
+
+      - alert: SSLCertExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 14
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS certificate for {{ $labels.instance }} expires in {{ $value | printf \"%.0f\" }} days"
+          description: "Renew the certificate before it expires. Check cert-manager / ACM / Let's Encrypt renewal."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/ssl-cert-expiry.md
+
+      - alert: SSLCertExpiryCritical
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 3
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TLS certificate for {{ $labels.instance }} expires in {{ $value | printf \"%.1f\" }} days"
+          description: "Certificate expiry is imminent; clients will soon see TLS errors."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/ssl-cert-expiry.md

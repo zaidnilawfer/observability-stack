@@ -1,0 +1,55 @@
+rule_files:
+  - probes.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # A probe that recovers before the 2m "for" window never fires.
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http", instance="http://app"}'
+        values: "1 0 1 1 1"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EndpointDown
+        exp_alerts: []
+
+  # A probe that stays down fires after 2 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="blackbox-http", instance="http://app"}'
+        values: "1 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: EndpointDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: blackbox-http
+              instance: http://app
+            exp_annotations:
+              summary: "http://app is failing its blackbox-http probe"
+              description: "The blackbox exporter has not had a successful probe of http://app for 2 minutes."
+              runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/endpoint-down.md
+
+  # Certificate expiring in 10 days: warning fires, critical does not.
+  # time() starts at 0 in promtool, so the expiry timestamp is 10 days in seconds.
+  - interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{job="blackbox-https", instance="https://shop"}'
+        values: "864000x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SSLCertExpiringSoon
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: blackbox-https
+              instance: https://shop
+            exp_annotations:
+              summary: "TLS certificate for https://shop expires in 10 days"
+              description: "Renew the certificate before it expires. Check cert-manager / ACM / Let's Encrypt renewal."
+              runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/ssl-cert-expiry.md
+      - eval_time: 15m
+        alertname: SSLCertExpiryCritical
+        exp_alerts: []
