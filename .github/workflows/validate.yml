@@ -11,6 +11,7 @@ permissions:
 env:
   PROMETHEUS_IMAGE: prom/prometheus:v2.54.1
   ALERTMANAGER_IMAGE: prom/alertmanager:v0.27.0
+  BLACKBOX_IMAGE: prom/blackbox-exporter:v0.25.0
 
 jobs:
   validate:
@@ -30,6 +31,11 @@ jobs:
         run: |
           docker run --rm -v "$PWD/prometheus/rules:/rules:ro" -w /rules --entrypoint promtool \
             "$PROMETHEUS_IMAGE" test rules node.rules.test.yml
+
+      - name: Blackbox exporter config
+        run: |
+          docker run --rm -v "$PWD/blackbox:/etc/blackbox:ro" \
+            "$BLACKBOX_IMAGE" --config.file=/etc/blackbox/blackbox.yml --config.check
 
       - name: Alertmanager config
         run: |

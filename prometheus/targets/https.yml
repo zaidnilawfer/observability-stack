@@ -1,0 +1,5 @@
+# Public HTTPS endpoints: availability plus certificate expiry.
+- targets:
+    - https://github.com
+  labels:
+    service: external
