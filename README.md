@@ -6,7 +6,8 @@
 
 A self-hosted monitoring and alerting stack. **Prometheus** collects metrics,
 **Alertmanager** routes alerts, and **Grafana** ships dashboards as code,
-with host metrics from node-exporter and container metrics from cAdvisor.
+with host metrics from node-exporter, container metrics from cAdvisor and
+outside-in checks of endpoints and TLS certificates from the blackbox exporter.
 Alert rules are unit-tested and every alert links to a runbook.
 
 ## Architecture
@@ -15,6 +16,7 @@ Alert rules are unit-tested and every alert links to a runbook.
 flowchart LR
     NE[node-exporter<br/>host metrics] --> P[Prometheus]
     CA[cAdvisor<br/>container metrics] --> P
+    BB[blackbox exporter<br/>HTTP · TLS · TCP probes] --> P
     P -- rules --> AM[Alertmanager]
     AM -- critical / default --> WH[Webhook<br/>Slack · Discord · PagerDuty]
     P --> G[Grafana<br/>provisioned dashboards]
@@ -43,6 +45,16 @@ Reload Prometheus after editing rules: `curl -X POST localhost:9090/-/reload`
 | `HostHighCpuUsage` | warning | CPU above 85% for 10m | – |
 | `HostLowMemory` | warning | under 10% memory available for 5m | – |
 | `HostDiskWillFillIn24Hours` | warning | `predict_linear` says disk full within 24h | [disk-filling](runbooks/disk-filling.md) |
+| `EndpointDown` | critical | blackbox probe failing for 2m | [endpoint-down](runbooks/endpoint-down.md) |
+| `EndpointSlow` | warning | 5m average probe time above 2s | – |
+| `SSLCertExpiringSoon` | warning | certificate expires in under 14 days | [ssl-cert-expiry](runbooks/ssl-cert-expiry.md) |
+| `SSLCertExpiryCritical` | critical | certificate expires in under 3 days | [ssl-cert-expiry](runbooks/ssl-cert-expiry.md) |
+
+### Adding an endpoint to monitor
+
+Add the URL to [`prometheus/targets/http.yml`](prometheus/targets/http.yml),
+or to [`https.yml`](prometheus/targets/https.yml) to also track certificate
+expiry. Prometheus picks up the change automatically, with no reload needed.
 
 Alertmanager groups by `alertname` and `instance`, sends critical alerts to
 their own receiver with a shorter repeat interval, and **inhibits warnings**
@@ -50,14 +62,14 @@ for an instance that is already down.
 
 ## Testing
 
-Alert rules have `promtool` unit tests in
-[`prometheus/rules/node.rules.test.yml`](prometheus/rules/node.rules.test.yml).
-CI also checks the Prometheus config, the Alertmanager config, the
-dashboard JSON and the compose file on every push.
+Alert rules have `promtool` unit tests next to them in
+[`prometheus/rules/`](prometheus/rules). On every push, CI also checks the
+Prometheus config, the blackbox exporter modules, the Alertmanager config,
+the dashboard JSON and the compose file.
 
 ```bash
 docker run --rm -v "$PWD/prometheus/rules:/rules" -w /rules --entrypoint promtool \
-  prom/prometheus:v2.54.1 test rules node.rules.test.yml
+  prom/prometheus:v2.54.1 test rules node.rules.test.yml probes.rules.test.yml
 ```
 
 See the [roadmap](ROADMAP.md).

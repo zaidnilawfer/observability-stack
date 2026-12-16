@@ -3,7 +3,7 @@
 ## Metrics
 - [x] Prometheus, node-exporter, cAdvisor
 - [ ] Spring Boot Actuator/Micrometer scrape for the Ticketing API
-- [ ] Blackbox exporter for HTTP and SSL checks
+- [x] Blackbox exporter for HTTP and SSL checks
 - [ ] MySQL exporter
 - [ ] Recording rules for expensive dashboard queries
 
