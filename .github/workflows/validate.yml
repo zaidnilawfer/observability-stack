@@ -30,7 +30,7 @@ jobs:
       - name: Alert rule unit tests
         run: |
           docker run --rm -v "$PWD/prometheus/rules:/rules:ro" -w /rules --entrypoint promtool \
-            "$PROMETHEUS_IMAGE" test rules node.rules.test.yml probes.rules.test.yml
+            "$PROMETHEUS_IMAGE" test rules node.rules.test.yml probes.rules.test.yml containers.rules.test.yml
 
       - name: Blackbox exporter config
         run: |

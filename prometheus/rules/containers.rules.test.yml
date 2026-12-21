@@ -1,0 +1,77 @@
+rule_files:
+  - containers.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Three new start times within 15 minutes = crash loop.
+  - interval: 1m
+    input_series:
+      - series: 'container_start_time_seconds{name="api", instance="cadvisor:8080"}'
+        values: "100 200 300 400 400 400"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ContainerRestarting
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: api
+              instance: cadvisor:8080
+            exp_annotations:
+              summary: "Container api is restarting repeatedly"
+              description: "api restarted 3 times in the last 15 minutes (crash loop?)."
+              runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/container-restarting.md
+
+  # A single restart is normal (e.g. a deploy) and must not alert.
+  - interval: 1m
+    input_series:
+      - series: 'container_start_time_seconds{name="api", instance="cadvisor:8080"}'
+        values: "100 100 500 500 500 500"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ContainerRestarting
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'container_oom_events_total{name="worker", instance="cadvisor:8080"}'
+        values: "0 0 1 1 1"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ContainerOomKilled
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: worker
+              instance: cadvisor:8080
+            exp_annotations:
+              summary: "Container worker was OOM-killed"
+              description: "The kernel killed a process in worker for exceeding its memory limit."
+              runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/container-oom.md
+
+  - interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{name="db", instance="cadvisor:8080"}'
+        values: "950x10"
+      - series: 'container_spec_memory_limit_bytes{name="db", instance="cadvisor:8080"}'
+        values: "1000x10"
+      # No memory limit (0) must never alert, however much memory is used.
+      - series: 'container_memory_working_set_bytes{name="nolimit", instance="cadvisor:8080"}'
+        values: "999999x10"
+      - series: 'container_spec_memory_limit_bytes{name="nolimit", instance="cadvisor:8080"}'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ContainerHighMemory
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ContainerHighMemory
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              name: db
+              instance: cadvisor:8080
+            exp_annotations:
+              summary: "Container db is near its memory limit"
+              description: "db is using 95% of its memory limit."
+              runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/container-oom.md

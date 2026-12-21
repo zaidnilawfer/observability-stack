@@ -1,0 +1,38 @@
+groups:
+  - name: containers
+    rules:
+      # cAdvisor has no restart counter, but each restart gives the container
+      # a new start time, so count how often container_start_time_seconds changes.
+      - alert: ContainerRestarting
+        expr: changes(container_start_time_seconds{name!=""}[15m]) >= 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} is restarting repeatedly"
+          description: "{{ $labels.name }} restarted {{ $value }} times in the last 15 minutes (crash loop?)."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/container-restarting.md
+
+      - alert: ContainerOomKilled
+        expr: increase(container_oom_events_total{name!=""}[10m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} was OOM-killed"
+          description: "The kernel killed a process in {{ $labels.name }} for exceeding its memory limit."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/container-oom.md
+
+      # Working set is what the kernel's OOM killer looks at, not total usage
+      # (total includes reclaimable page cache).
+      - alert: ContainerHighMemory
+        expr: |
+          container_memory_working_set_bytes{name!=""}
+            / (container_spec_memory_limit_bytes{name!=""} > 0)
+          > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} is near its memory limit"
+          description: "{{ $labels.name }} is using {{ $value | humanizePercentage }} of its memory limit."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/container-oom.md
