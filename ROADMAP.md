@@ -10,7 +10,7 @@
 ## Alerting
 - [x] Node alert rules with promtool unit tests
 - [x] Alertmanager routing and inhibition
-- [ ] Container alerts (restarts, OOM, high memory) from cAdvisor
+- [x] Container alerts (restarts, OOM, high memory) from cAdvisor
 - [ ] SLO burn-rate alerts for API availability and latency
 - [ ] Runbooks for every alert
 

@@ -49,6 +49,9 @@ Reload Prometheus after editing rules: `curl -X POST localhost:9090/-/reload`
 | `EndpointSlow` | warning | 5m average probe time above 2s | – |
 | `SSLCertExpiringSoon` | warning | certificate expires in under 14 days | [ssl-cert-expiry](runbooks/ssl-cert-expiry.md) |
 | `SSLCertExpiryCritical` | critical | certificate expires in under 3 days | [ssl-cert-expiry](runbooks/ssl-cert-expiry.md) |
+| `ContainerRestarting` | warning | 3+ restarts in 15m (crash loop) | [container-restarting](runbooks/container-restarting.md) |
+| `ContainerOomKilled` | warning | OOM kill in the last 10m | [container-oom](runbooks/container-oom.md) |
+| `ContainerHighMemory` | warning | working set above 90% of the memory limit for 5m | [container-oom](runbooks/container-oom.md) |
 
 ### Adding an endpoint to monitor
 
@@ -69,7 +72,7 @@ the dashboard JSON and the compose file.
 
 ```bash
 docker run --rm -v "$PWD/prometheus/rules:/rules" -w /rules --entrypoint promtool \
-  prom/prometheus:v2.54.1 test rules node.rules.test.yml probes.rules.test.yml
+  prom/prometheus:v2.54.1 test rules node.rules.test.yml probes.rules.test.yml containers.rules.test.yml
 ```
 
 See the [roadmap](ROADMAP.md).
