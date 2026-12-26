@@ -5,7 +5,7 @@
 - [ ] Spring Boot Actuator/Micrometer scrape for the Ticketing API
 - [x] Blackbox exporter for HTTP and SSL checks
 - [ ] MySQL exporter
-- [ ] Recording rules for expensive dashboard queries
+- [x] Recording rules for expensive dashboard queries
 
 ## Alerting
 - [x] Node alert rules with promtool unit tests

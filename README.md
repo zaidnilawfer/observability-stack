@@ -63,6 +63,20 @@ Alertmanager groups by `alertname` and `instance`, sends critical alerts to
 their own receiver with a shorter repeat interval, and **inhibits warnings**
 for an instance that is already down.
 
+## Recording rules
+
+Expensive expressions are precomputed in
+[`prometheus/rules/node-recording.rules.yml`](prometheus/rules/node-recording.rules.yml)
+and the dashboards read those series. Names follow the Prometheus
+`level:metric:operations` convention:
+
+| Series | Meaning |
+| --- | --- |
+| `instance:node_cpu_utilisation:ratio_rate5m` | CPU busy ratio (0-1) per host, from a 5m rate of idle time |
+| `instance:node_memory_utilisation:ratio` | 1 - MemAvailable / MemTotal |
+| `instance_mountpoint:node_filesystem_utilisation:ratio` | Disk used ratio per mount (tmpfs and overlay excluded) |
+| `instance:node_network_{receive,transmit}_bytes:rate5m` | Bytes/s per host, excluding loopback and container bridges |
+
 ## Testing
 
 Alert rules have `promtool` unit tests next to them in
