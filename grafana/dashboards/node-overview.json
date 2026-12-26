@@ -7,7 +7,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": {
     "from": "now-6h",
@@ -46,7 +46,9 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent"
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
@@ -62,7 +64,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",instance=~\"$instance\"}[5m])) * 100)",
+          "expr": "instance:node_cpu_utilisation:ratio_rate5m{instance=~\"$instance\"}",
           "legendFormat": "{{instance}}"
         }
       ]
@@ -83,7 +85,9 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent"
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
@@ -99,7 +103,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(1 - node_memory_MemAvailable_bytes{instance=~\"$instance\"} / node_memory_MemTotal_bytes{instance=~\"$instance\"}) * 100",
+          "expr": "instance:node_memory_utilisation:ratio{instance=~\"$instance\"}",
           "legendFormat": "{{instance}}"
         }
       ]
@@ -120,7 +124,9 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent"
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
@@ -136,7 +142,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",instance=~\"$instance\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",instance=~\"$instance\"}) * 100",
+          "expr": "instance_mountpoint:node_filesystem_utilisation:ratio{instance=~\"$instance\"}",
           "legendFormat": "{{instance}} {{mountpoint}}"
         }
       ]
@@ -173,10 +179,16 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(node_network_receive_bytes_total{device!~\"lo|veth.*|docker.*|br-.*\",instance=~\"$instance\"}[5m])",
-          "legendFormat": "{{instance}} {{device}} rx"
+          "expr": "instance:node_network_receive_bytes:rate5m{instance=~\"$instance\"}",
+          "legendFormat": "{{instance}} rx"
+        },
+        {
+          "refId": "B",
+          "expr": "instance:node_network_transmit_bytes:rate5m{instance=~\"$instance\"}",
+          "legendFormat": "{{instance}} tx"
         }
       ]
     }
-  ]
+  ],
+  "description": "Host CPU, memory, disk and network from node-exporter, read from recording rules in prometheus/rules/node-recording.rules.yml."
 }
