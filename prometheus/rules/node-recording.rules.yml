@@ -1,0 +1,27 @@
+# Recording rules precompute expensive expressions once per evaluation
+# interval, so dashboards and alerts read a cheap ready-made series instead
+# of re-running rate() over raw counters on every refresh.
+#
+# Naming follows the Prometheus convention level:metric:operations,
+# e.g. instance:node_cpu_utilisation:ratio_rate5m = per instance, CPU
+# utilisation, a 0-1 ratio computed from a 5m rate.
+groups:
+  - name: node-recording
+    interval: 30s
+    rules:
+      - record: instance:node_cpu_utilisation:ratio_rate5m
+        expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))
+
+      - record: instance:node_memory_utilisation:ratio
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes
+
+      - record: instance_mountpoint:node_filesystem_utilisation:ratio
+        expr: |
+          1 - max by (instance, mountpoint) (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"})
+            / max by (instance, mountpoint) (node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})
+
+      - record: instance:node_network_receive_bytes:rate5m
+        expr: sum by (instance) (rate(node_network_receive_bytes_total{device!~"lo|veth.*|docker.*|br-.*"}[5m]))
+
+      - record: instance:node_network_transmit_bytes:rate5m
+        expr: sum by (instance) (rate(node_network_transmit_bytes_total{device!~"lo|veth.*|docker.*|br-.*"}[5m]))

@@ -1,0 +1,55 @@
+rule_files:
+  - node-recording.rules.yml
+
+evaluation_interval: 30s
+
+tests:
+  - interval: 1m
+    input_series:
+      # Two CPUs. Each spends 45s of every 60s idle -> 75% idle -> 25% busy.
+      - series: 'node_cpu_seconds_total{instance="h1", cpu="0", mode="idle"}'
+        values: "0+45x10"
+      - series: 'node_cpu_seconds_total{instance="h1", cpu="1", mode="idle"}'
+        values: "0+45x10"
+      # Busy time must not affect the idle-based calculation.
+      - series: 'node_cpu_seconds_total{instance="h1", cpu="0", mode="user"}'
+        values: "0+15x10"
+      - series: 'node_memory_MemAvailable_bytes{instance="h1"}'
+        values: "2000x10"
+      - series: 'node_memory_MemTotal_bytes{instance="h1"}'
+        values: "8000x10"
+      - series: 'node_filesystem_avail_bytes{instance="h1", mountpoint="/", device="/dev/sda1", fstype="ext4"}'
+        values: "25x10"
+      - series: 'node_filesystem_size_bytes{instance="h1", mountpoint="/", device="/dev/sda1", fstype="ext4"}'
+        values: "100x10"
+      # tmpfs is excluded and must not produce a series.
+      - series: 'node_filesystem_avail_bytes{instance="h1", mountpoint="/run", device="tmpfs", fstype="tmpfs"}'
+        values: "0x10"
+      - series: 'node_filesystem_size_bytes{instance="h1", mountpoint="/run", device="tmpfs", fstype="tmpfs"}'
+        values: "100x10"
+      # Real interface: 600 bytes/min = 10 B/s. Loopback is excluded.
+      - series: 'node_network_receive_bytes_total{instance="h1", device="eth0"}'
+        values: "0+600x10"
+      - series: 'node_network_receive_bytes_total{instance="h1", device="lo"}'
+        values: "0+60000x10"
+    promql_expr_test:
+      - expr: instance:node_cpu_utilisation:ratio_rate5m
+        eval_time: 10m
+        exp_samples:
+          - labels: 'instance:node_cpu_utilisation:ratio_rate5m{instance="h1"}'
+            value: 0.25
+      - expr: instance:node_memory_utilisation:ratio
+        eval_time: 10m
+        exp_samples:
+          - labels: 'instance:node_memory_utilisation:ratio{instance="h1"}'
+            value: 0.75
+      - expr: instance_mountpoint:node_filesystem_utilisation:ratio
+        eval_time: 10m
+        exp_samples:
+          - labels: 'instance_mountpoint:node_filesystem_utilisation:ratio{instance="h1", mountpoint="/"}'
+            value: 0.75
+      - expr: instance:node_network_receive_bytes:rate5m
+        eval_time: 10m
+        exp_samples:
+          - labels: 'instance:node_network_receive_bytes:rate5m{instance="h1"}'
+            value: 10
