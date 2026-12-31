@@ -19,6 +19,7 @@ groups:
         annotations:
           summary: "High CPU on {{ $labels.instance }}"
           description: "CPU usage has been above 85% for 10 minutes (current {{ $value | printf \"%.1f\" }}%)."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/high-cpu.md
 
       - alert: HostLowMemory
         expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100 < 10
@@ -28,6 +29,7 @@ groups:
         annotations:
           summary: "Low memory on {{ $labels.instance }}"
           description: "Less than 10% memory available (current {{ $value | printf \"%.1f\" }}%)."
+          runbook_url: https://github.com/zaidnilawfer/observability-stack/blob/main/runbooks/low-memory.md
 
       - alert: HostDiskWillFillIn24Hours
         expr: |
