@@ -12,7 +12,7 @@
 - [x] Alertmanager routing and inhibition
 - [x] Container alerts (restarts, OOM, high memory) from cAdvisor
 - [ ] SLO burn-rate alerts for API availability and latency
-- [ ] Runbooks for every alert
+- [x] Runbooks for every alert (enforced in CI)
 
 ## Dashboards
 - [x] Node overview

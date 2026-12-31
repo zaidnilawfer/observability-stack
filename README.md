@@ -42,11 +42,11 @@ Reload Prometheus after editing rules: `curl -X POST localhost:9090/-/reload`
 | Alert | Severity | Condition | Runbook |
 | --- | --- | --- | --- |
 | `InstanceDown` | critical | target unreachable for 2m | [instance-down](runbooks/instance-down.md) |
-| `HostHighCpuUsage` | warning | CPU above 85% for 10m | – |
-| `HostLowMemory` | warning | under 10% memory available for 5m | – |
+| `HostHighCpuUsage` | warning | CPU above 85% for 10m | [high-cpu](runbooks/high-cpu.md) |
+| `HostLowMemory` | warning | under 10% memory available for 5m | [low-memory](runbooks/low-memory.md) |
 | `HostDiskWillFillIn24Hours` | warning | `predict_linear` says disk full within 24h | [disk-filling](runbooks/disk-filling.md) |
 | `EndpointDown` | critical | blackbox probe failing for 2m | [endpoint-down](runbooks/endpoint-down.md) |
-| `EndpointSlow` | warning | 5m average probe time above 2s | – |
+| `EndpointSlow` | warning | 5m average probe time above 2s | [endpoint-slow](runbooks/endpoint-slow.md) |
 | `SSLCertExpiringSoon` | warning | certificate expires in under 14 days | [ssl-cert-expiry](runbooks/ssl-cert-expiry.md) |
 | `SSLCertExpiryCritical` | critical | certificate expires in under 3 days | [ssl-cert-expiry](runbooks/ssl-cert-expiry.md) |
 | `ContainerRestarting` | warning | 3+ restarts in 15m (crash loop) | [container-restarting](runbooks/container-restarting.md) |
@@ -58,6 +58,9 @@ Reload Prometheus after editing rules: `curl -X POST localhost:9090/-/reload`
 Add the URL to [`prometheus/targets/http.yml`](prometheus/targets/http.yml),
 or to [`https.yml`](prometheus/targets/https.yml) to also track certificate
 expiry. Prometheus picks up the change automatically, with no reload needed.
+
+Every alert links to a runbook, and CI enforces this with
+[`scripts/check_runbooks.py`](scripts/check_runbooks.py).
 
 Alertmanager groups by `alertname` and `instance`, sends critical alerts to
 their own receiver with a shorter repeat interval, and **inhibits warnings**
