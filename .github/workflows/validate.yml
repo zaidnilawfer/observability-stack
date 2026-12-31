@@ -22,6 +22,11 @@ jobs:
       - name: yamllint
         run: yamllint -c .yamllint.yml .
 
+      - name: Every alert has a runbook
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 scripts/check_runbooks.py
+
       - name: Prometheus config and rules
         run: |
           docker run --rm -v "$PWD/prometheus:/etc/prometheus:ro" --entrypoint promtool \
